@@ -31,8 +31,8 @@ public:
 
 private:
 
-    static constexpr std::size_t s_replayBufferCapacity = 1000,
-                                 s_targetUpdateInterval = 1000,
+    static constexpr std::size_t s_replayBufferCapacity = 5000,
+                                 s_targetUpdateInterval = 500,
                                  s_batchSize = 32;
 
     convolutional_neural_network m_onlineNetwork,

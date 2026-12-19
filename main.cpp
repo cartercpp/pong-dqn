@@ -32,9 +32,9 @@ int main()
                     minY = 0.0f,
                     maxY = static_cast<float>(frameHeight) - 1.0f,
                     stepReward = 0.0f,
-                    paddleHitReward = 0.005f,
+                    paddleHitReward = 0.1f,
                     winReward = 1.0f;
-    constexpr float learningRate = 0.0001f,
+    constexpr float learningRate = 0.001f,
                     epsilon = 1.0f,
                     gamma = 0.99f;
 
@@ -91,7 +91,7 @@ int main()
                 {
                     const auto ballRow = static_cast<std::size_t>(ballY);
                     const auto ballColumn = static_cast<std::size_t>(ballX);
-                    std::mdspan(frame.data(), frameHeight, frameWidth)[ballRow, ballColumn] = 0.5f;
+                    std::mdspan(frame.data(), frameHeight, frameWidth)[ballRow, ballColumn] = 1.0f;
                 }
 
                 for (std::size_t i = 0; i < paddleHeight; ++i)
@@ -99,13 +99,13 @@ int main()
                     if (static_cast<std::size_t>(leftPaddleY) + i < frameHeight)
                     {
                         const auto row = static_cast<std::size_t>(leftPaddleY) + i;
-                        std::mdspan(frame.data(), frameHeight, frameWidth)[row, 0] = 1.0f;
+                        std::mdspan(frame.data(), frameHeight, frameWidth)[row, 0] = 0.5f;
                     }
 
                     if (static_cast<std::size_t>(rightPaddleY) + i < frameHeight)
                     {
                         const auto row = static_cast<std::size_t>(rightPaddleY) + i;
-                        std::mdspan(frame.data(), frameHeight, frameWidth)[row, frameWidth - 1] = 1.0f;
+                        std::mdspan(frame.data(), frameHeight, frameWidth)[row, frameWidth - 1] = 0.5f;
                     }
                 }
 

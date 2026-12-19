@@ -65,7 +65,7 @@ void deep_q_network::train()
     m_onlineNetwork.scale_gradients(1.0f / static_cast<float>(s_batchSize));
     m_onlineNetwork.update_weights_and_biases();
 
-    m_epsilon = std::max(0.05f, m_epsilon * 0.9999f);
+    m_epsilon = std::max(0.05f, m_epsilon * 0.9995f);
     ++m_trainingSteps;
 
     if (m_trainingSteps % s_targetUpdateInterval == 0)
