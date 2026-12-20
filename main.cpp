@@ -38,19 +38,19 @@ int main()
                     epsilon = 1.0f,
                     gamma = 0.99f;
 
-    constexpr unsigned int layerWorkers = 0u;
-    thread_pool agentPool{2u};
+    constexpr unsigned int convWorkers = 4u,
+                           poolWorkers = 0u;
 
     auto createAgent = [&]() {
         return deep_q_network{
             convolutional_neural_network{
                 {
-                    convolutional_layer{4, 8, 3, 1, 1, learningRate, layerWorkers},
-                    convolutional_layer{8, 16, 3, 1, 1, learningRate, layerWorkers}
+                    convolutional_layer{4, 8, 3, 1, 1, learningRate, convWorkers},
+                    convolutional_layer{8, 16, 3, 1, 1, learningRate, convWorkers}
                 },
                 {
-                    max_pooling_layer{8, 2, 2, 0, layerWorkers},
-                    max_pooling_layer{16, 2, 2, 0, layerWorkers}
+                    max_pooling_layer{8, 2, 2, 0, poolWorkers},
+                    max_pooling_layer{16, 2, 2, 0, poolWorkers}
                 },
                 neural_network{{1600, 64, 3}, learningRate}
             },
@@ -60,11 +60,11 @@ int main()
         };
     };
 
-    deep_q_network leftAgent = createAgent(),
-                   rightAgent = createAgent();
+    deep_q_network agent = createAgent();
 
     std::mt19937_64 rng{std::random_device{}()};
-    std::uniform_real_distribution<float> initialVelocityDist(2.0f, 4.0f),
+    std::uniform_real_distribution<float> initialVelocityDist(2.0f, 3.0f),
+                                          initialYDist(4.0, 37.0f),
                                           signDist(0.0f, 1.0f);
 
     std::cout << "\033[2J"; // clear screen
@@ -77,7 +77,7 @@ int main()
         while (!st.stop_requested())
         {
             float ballX = static_cast<float>(frameWidth) / 2.0f,
-                  ballY = static_cast<float>(frameHeight) / 2.0f,
+                  ballY = initialYDist(rng),
                   ballVelocityX = initialVelocityDist(rng) * ((signDist(rng) < 0.5) ? 1.0f : -1.0f),
                   ballVelocityY = initialVelocityDist(rng) * ((signDist(rng) < 0.5) ? 1.0f : -1.0f);
 
@@ -132,6 +132,18 @@ int main()
                 };
             };
 
+            auto mirrorFeatureMap = [](const feature_map& map) {
+                feature_map mirrored = map;
+
+                for (std::size_t line = 0; line < map.m_inputChannels * map.m_rows; ++line)
+                {
+                    const auto first = mirrored.m_data.begin() + line * map.m_columns;
+                    std::ranges::reverse(first, first + map.m_columns);
+                }
+
+                return mirrored;
+            };
+
             std::size_t episodeSteps = 0,
                         paddleHits = 0;
             while (episodeSteps < maxEpisodeSteps)
@@ -154,9 +166,9 @@ int main()
                             if (pixel == 0.0f)
                                 output += ' ';
                             else if (pixel == 0.5f)
-                                output += 'o';
-                            else
                                 output += '|';
+                            else
+                                output += 'o';
                         }
 
                         if (row + 1 < frameHeight)
@@ -168,14 +180,10 @@ int main()
                 }
 
                 const auto initialState = createFeatureMap();
-                std::size_t leftAgentAction{}, rightAgentAction{};
+                const auto mirroredInitialState = mirrorFeatureMap(initialState);
 
-                agentPool.parallel_for(2, [&](std::size_t index) {
-                    if (index == 0)
-                        leftAgentAction = leftAgent.select_action(initialState);
-                    else
-                        rightAgentAction = rightAgent.select_action(initialState);
-                });
+                const std::size_t leftAgentAction = agent.select_action(initialState),
+                                  rightAgentAction = agent.select_action(mirroredInitialState);
 
                 bool leftHit = false,
                      rightHit = false;
@@ -232,7 +240,9 @@ int main()
 
                 recentFrames.pop_front();
                 recentFrames.emplace_back(createFrame());
+
                 const auto currentState = createFeatureMap();
+                const auto mirroredCurrentState = mirrorFeatureMap(currentState);
 
                 const experience leftAgentExperience{
                     .m_state = initialState,
@@ -244,27 +254,20 @@ int main()
                 };
 
                 const experience rightAgentExperience{
-                    .m_state = initialState,
-                    .m_nextState = currentState,
+                    .m_state = mirroredInitialState,
+                    .m_nextState = mirroredCurrentState,
                     .m_action = rightAgentAction,
                     .m_reward = (gameOver ? ((ballX >= maxX) ? -winReward : winReward) : stepReward)
                                 + (rightHit ? paddleHitReward : 0.0f),
                     .m_done = gameOver
                 };
 
-                leftAgent.store_experience(leftAgentExperience);
-                rightAgent.store_experience(rightAgentExperience);
+                agent.store_experience(leftAgentExperience);
+                agent.store_experience(rightAgentExperience);
                 ++episodeSteps;
 
                 if (episodeSteps % 4 == 0)
-                {
-                    agentPool.parallel_for(2, [&](std::size_t index) {
-                        if (index == 0)
-                            leftAgent.train();
-                        else
-                            rightAgent.train();
-                    });
-                }
+                    agent.train();
 
                 if (gameOver)
                     break;
