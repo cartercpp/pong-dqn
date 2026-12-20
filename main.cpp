@@ -275,7 +275,9 @@ int main()
 
             if (!shouldVisualize)
             {
-                std::cout << std::format("Episode {}: {} paddle hits\n", episodes, paddleHits);
+                if (episodes % 100 == 0)
+                    std::cout << std::format("Episode {}: {} paddle hits\n", episodes, paddleHits);
+
                 shouldVisualize = paddleHits >= 10;
             }
 
