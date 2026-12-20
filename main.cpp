@@ -34,7 +34,7 @@ int main()
                     stepReward = 0.0f,
                     paddleHitReward = 0.1f,
                     winReward = 1.0f;
-    constexpr float learningRate = 0.001f,
+    constexpr float learningRate = 0.0005f,   // Adam; was 0.001f with plain SGD
                     epsilon = 1.0f,
                     gamma = 0.99f;
 

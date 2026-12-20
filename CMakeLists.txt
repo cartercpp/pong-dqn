@@ -17,4 +17,5 @@ add_executable(PongDQN main.cpp
         deep_q_network.cpp
         experience.hpp
         thread_pool.hpp
-        thread_pool.cpp)
+        thread_pool.cpp
+        adam.hpp)

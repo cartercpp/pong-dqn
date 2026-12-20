@@ -147,17 +147,8 @@ void convolutional_layer::zero_gradients()
 
 void convolutional_layer::update_weights_and_biases()
 {
-    for (std::size_t i = 0; i < m_weights.size(); ++i)
-    {
-        m_weights[i] -= m_learningRate * m_weightGradients[i];
-        m_weightGradients[i] = 0.0f;
-    }
-
-    for (std::size_t i = 0; i < m_biases.size(); ++i)
-    {
-        m_biases[i] -= m_learningRate * m_biasGradients[i];
-        m_biasGradients[i] = 0.0f;
-    }
+    adam_update(m_weights, m_weightGradients, m_weightAdam, m_learningRate);
+    adam_update(m_biases, m_biasGradients, m_biasAdam, m_learningRate);
 }
 
 void convolutional_layer::scale_gradients(float scale)

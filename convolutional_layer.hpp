@@ -8,6 +8,7 @@
 #include <cstddef>
 #include "feature_map.hpp"
 #include "thread_pool.hpp"
+#include "adam.hpp"
 
 class convolutional_layer
 {
@@ -26,12 +27,12 @@ public:
     // METHODS
 
     feature_map forward(const feature_map& input);
-        //pre(input.m_inputChannels == m_inputChannels);
+    //pre(input.m_inputChannels == m_inputChannels);
 
     feature_map backward(const feature_map& outputGradient);
-        //pre(outputGradient.m_inputChannels == m_cachedOutput.m_inputChannels)
-        //pre(outputGradient.m_rows == m_cachedOutput.m_rows)
-        //pre(outputGradient.m_columns == m_cachedOutput.m_columns);
+    //pre(outputGradient.m_inputChannels == m_cachedOutput.m_inputChannels)
+    //pre(outputGradient.m_rows == m_cachedOutput.m_rows)
+    //pre(outputGradient.m_columns == m_cachedOutput.m_columns);
 
     void zero_gradients();
     void update_weights_and_biases();
@@ -55,4 +56,6 @@ private:
                 m_stride,
                 m_padding;
     float m_learningRate;
+    adam_state m_weightAdam,
+               m_biasAdam;
 };

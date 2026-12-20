@@ -143,22 +143,8 @@ void neural_network::update_weights_and_biases()
 {
     for (std::size_t weightIndex = 0; weightIndex < m_weights.size(); ++weightIndex)
     {
-        const std::size_t rows = m_layerSizes[weightIndex + 1],
-                          columns = m_layerSizes[weightIndex];
-
-        for (std::size_t row = 0; row < rows; ++row)
-            for (std::size_t column = 0; column < columns; ++column)
-            {
-                float& gradientRef = std::mdspan(m_weightGradients[weightIndex].data(), rows, columns)[row, column];
-                std::mdspan(m_weights[weightIndex].data(), rows, columns)[row, column] -= m_learningRate * gradientRef;
-                gradientRef = 0.0f;
-            }
-
-        for (std::size_t i = 0; i < m_layerSizes[weightIndex + 1]; ++i)
-        {
-            m_biases[weightIndex][i] -= m_learningRate * m_biasGradients[weightIndex][i];
-            m_biasGradients[weightIndex][i] = 0.0f;
-        }
+        adam_update(m_weights[weightIndex], m_weightGradients[weightIndex], m_weightAdam[weightIndex], m_learningRate);
+        adam_update(m_biases[weightIndex], m_biasGradients[weightIndex], m_biasAdam[weightIndex], m_learningRate);
     }
 }
 
@@ -192,6 +178,8 @@ neural_network::neural_network(const std::vector<std::size_t>& layerSizes, float
         m_weightGradients.emplace_back(inputs * outputs, 0.0f);
         m_biases.emplace_back(outputs, 0.0f);
         m_biasGradients.emplace_back(outputs, 0.0f);
+        m_weightAdam.emplace_back();
+        m_biasAdam.emplace_back();
 
         for (float& weight : m_weights.back())
             weight = dist(rng);
